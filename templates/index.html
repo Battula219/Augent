@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Chatbot for Navati</title>
+
+<style>
+body { font-family: Arial; }
+
+#chat-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 30px;
+    padding: 12px 18px;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,.3);
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(76,175,80,.7); }
+    70% { box-shadow: 0 0 0 15px rgba(76,175,80,0); }
+    100% { box-shadow: 0 0 0 0 rgba(76,175,80,0); }
+}
+
+#bot-container {
+    position: fixed;
+    bottom: 80px;
+    right: 20px;
+    width: 330px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(0,0,0,.3);
+    display: none;
+    animation: slideUp .3s ease;
+}
+
+@keyframes slideUp {
+    from {transform: translateY(50px); opacity:0;}
+    to {transform: translateY(0); opacity:1;}
+}
+
+#header {
+    background: #4CAF50;
+    color: white;
+    padding: 10px;
+    border-radius: 12px 12px 0 0;
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+#avatar {
+    width:34px;
+    height:34px;
+    border-radius:50%;
+    object-fit:cover;
+    border:2px solid white;
+}
+
+#status { font-size: 12px; }
+
+#chat {
+    height: 230px;
+    overflow-y: auto;
+    padding: 10px;
+}
+
+.bot {
+    background: #eee;
+    padding: 8px 12px;
+    border-radius: 12px;
+    margin: 6px;
+    width: fit-content;
+    animation: botIn .3s ease;
+}
+
+.user {
+    background: #4CAF50;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 12px;
+    margin: 6px;
+    margin-left: auto;
+    width: fit-content;
+    animation: userIn .3s ease;
+}
+
+@keyframes botIn {
+    from {opacity:0; transform: translateX(-20px) scale(.9);}
+    to {opacity:1; transform: translateX(0) scale(1);}
+}
+
+@keyframes userIn {
+    from {opacity:0; transform: translateX(20px) scale(.9);}
+    to {opacity:1; transform: translateX(0) scale(1);}
+}
+
+.time {
+    font-size:10px;
+    color:#777;
+}
+
+/* ✅ Typing dots */
+#typing {
+    background:#eee;
+    padding:8px 12px;
+    border-radius:12px;
+    margin:6px;
+    width:fit-content;
+    display:none;
+}
+
+.dot {
+    display:inline-block;
+    animation: blink 1.4s infinite both;
+}
+
+.dot:nth-child(2) { animation-delay:.2s; }
+.dot:nth-child(3) { animation-delay:.4s; }
+
+@keyframes blink {
+    0% {opacity:.2;}
+    20% {opacity:1;}
+    100% {opacity:.2;}
+}
+
+/* Suggestions */
+#suggestions {
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    padding:6px;
+}
+
+.sug-btn {
+    background:#f1f1f1;
+    border:none;
+    border-radius:15px;
+    padding:5px 10px;
+    cursor:pointer;
+    font-size:12px;
+}
+
+.sug-btn:hover {
+    background:#4CAF50;
+    color:white;
+}
+
+#footer {
+    padding: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<button id="chat-btn" onclick="toggleBot()">🤖 Bot from Navati</button>
+
+<div id="bot-container">
+    <div id="header">
+        <img id="avatar" src="https://cdn-icons-png.flaticon.com/512/4712/4712109.png">
+        <div>
+            Bot from Navati  
+            <div id="status">🟢 Online</div>
+        </div>
+    </div>
+
+    <div id="chat"></div>
+
+    <!-- ✅ Typing -->
+    <div id="typing">
+        Navati <span class="dot">.</span><span class="dot">.</span><span class="dot">.</span>
+    </div>
+
+    <div id="suggestions"></div>
+
+    <div id="footer">
+        <input id="msg" placeholder="Type message..." />
+        <button onclick="send()">Send</button>
+    </div>
+</div>
+
+<script>
+const input = document.getElementById("msg");
+const chat = document.getElementById("chat");
+const bot = document.getElementById("bot-container");
+const typing = document.getElementById("typing");
+const suggestions = document.getElementById("suggestions");
+
+let userName = localStorage.getItem("navati_user");
+
+function toggleBot(){
+    bot.style.display = bot.style.display === "none" ? "block" : "none";
+}
+
+window.onload = function(){
+    setTimeout(()=>bot.style.display="block",1500);
+
+    if(!userName){
+        showBot("Welcome to Navati 🤖");
+        showBot("What's your name?");
+    } else {
+        showBot(`Welcome back, ${userName} 👋`);
+        showBot("How can I help you?");
+        loadSuggestions();
+    }
+}
+
+input.addEventListener("keydown", e => {
+    if(e.key === "Enter") send();
+});
+
+function timeNow(){
+    return new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+
+function showBot(text){
+    chat.innerHTML += `<div class="bot">${text}<div class="time">${timeNow()}</div></div>`;
+    chat.scrollTop = chat.scrollHeight;
+}
+
+function showUser(text){
+    chat.innerHTML += `<div class="user">${text}<div class="time">${timeNow()}</div></div>`;
+    chat.scrollTop = chat.scrollHeight;
+}
+
+function loadSuggestions(){
+    suggestions.innerHTML = `
+        <button class="sug-btn" onclick="quick('What is Navati?')">What is Navati?</button>
+        <button class="sug-btn" onclick="quick('Courses')">Courses</button>
+        <button class="sug-btn" onclick="quick('Contact details')">Contact</button>
+        <button class="sug-btn" onclick="quick('Location')">Location</button>
+    `;
+}
+
+function quick(text){
+    input.value = text;
+    send();
+}
+
+function send(){
+    let text = input.value;
+    if(!text.trim()) return;
+
+    showUser(text);
+    typing.style.display = "block";
+
+    if(!userName){
+        userName = text;
+        localStorage.setItem("navati_user", userName);
+
+        setTimeout(()=>{
+            typing.style.display = "none";
+            showBot(`Nice to meet you, ${userName} 😊`);
+            showBot("How can I help you today?");
+            loadSuggestions();
+        },800);
+
+        input.value="";
+        return;
+    }
+
+    fetch("/get", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({msg:text, name:userName})
+    })
+    .then(r=>r.json())
+    .then(d=>{
+        setTimeout(()=>{
+            typing.style.display = "none";
+            showBot(d.reply.replace("{name}", userName));
+        },900);
+        input.value="";
+    });
+}
+</script>
+
+</body>
+</html>
